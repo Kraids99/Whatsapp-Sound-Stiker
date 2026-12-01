@@ -1,0 +1,48 @@
+{
+  "manifest_version": 3,
+  "name": "Sound Sticker",
+  "version": "0.1.0",
+  "description": "Send sound stickers on WhatsApp Web.",
+  "permissions": ["storage"],
+  "host_permissions": ["https://web.whatsapp.com/*"],
+  "icons": {
+    "16": "assets/icons/icon-16.png",
+    "32": "assets/icons/icon-32.png",
+    "48": "assets/icons/icon-48.png",
+    "128": "assets/icons/icon-128.png"
+  },
+  "action": {
+    "default_icon": {
+      "16": "assets/icons/icon-16.png",
+      "32": "assets/icons/icon-32.png"
+    },
+    "default_title": "Sound Sticker"
+  },
+  "background": {
+    "service_worker": "src/background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://web.whatsapp.com/*"],
+      "js": ["src/content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "src/main.js",
+        "src/ui.js",
+        "src/media.js",
+        "src/audio.js",
+        "src/vendor/mediabunny.mjs",
+        "src/sticker.js",
+        "src/wa.js",
+        "src/ui.css",
+        "src/ui.html",
+        "src/wa-bridge.js"
+      ],
+      "matches": ["https://web.whatsapp.com/*"]
+    }
+  ]
+}

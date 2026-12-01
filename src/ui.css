@@ -1,0 +1,354 @@
+#wass-root {
+    --wass-panel: #ffffff;
+    --wass-surface: #f5f6f6;
+    --wass-hover: #e9edef;
+    --wass-border: #e5e7e9;
+    --wass-text: #111b21;
+    --wass-muted: #54656f;
+    --wass-green: #25d366;
+    --wass-action-text: #0b2415;
+    --wass-accent-text: #087443;
+    --wass-shadow: rgba(11, 20, 26, 0.16);
+    color-scheme: light;
+}
+
+:is(.dark, [data-theme="dark"]) #wass-root {
+    --wass-panel: #161717;
+    --wass-surface: #202121;
+    --wass-hover: #2b2c2c;
+    --wass-border: #303131;
+    --wass-text: #f1f2f3;
+    --wass-muted: #a6aaa9;
+    --wass-accent-text: #6ee59b;
+    --wass-shadow: rgba(0, 0, 0, 0.32);
+    color-scheme: dark;
+}
+
+#wass-open-btn {
+    position: fixed;
+    right: 20px;
+    bottom: 72px;
+    z-index: 99998;
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 1px solid var(--wass-border);
+    border-radius: 50%;
+    background: var(--wass-panel);
+    color: var(--wass-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    box-shadow: 0 4px 12px var(--wass-shadow);
+    transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+#wass-open-btn:hover {
+    background: var(--wass-surface);
+    border-color: var(--wass-green);
+}
+
+#wass-panel {
+    position: fixed;
+    right: 20px;
+    bottom: 120px;
+    z-index: 99999;
+    width: min(324px, calc(100vw - 32px));
+    box-sizing: border-box;
+    max-height: min(75vh, calc(100vh - 136px));
+    overflow-y: auto;
+    padding: 12px;
+    border-radius: 14px;
+    background: var(--wass-panel);
+    color: var(--wass-text);
+    border: 1px solid var(--wass-border);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 13px;
+    box-shadow: 0 3px 14px var(--wass-shadow);
+}
+
+.wass-hide {
+    display: none !important;
+}
+
+.wass-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--wass-border);
+}
+
+.wass-title {
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--wass-text);
+}
+
+.wass-panel-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#wass-hide-btn {
+    padding: 5px 7px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--wass-muted);
+    font: inherit;
+    font-size: 11px;
+    cursor: pointer;
+}
+
+#wass-close-btn {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: transparent;
+    color: var(--wass-muted);
+    font-size: 14px;
+    cursor: pointer;
+}
+
+#wass-close-btn:hover,
+#wass-hide-btn:hover {
+    background: var(--wass-surface);
+    color: var(--wass-text);
+}
+
+#wass-file {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    clip-path: inset(50%);
+}
+
+.wass-file-box:has(+ #wass-file:focus-visible) {
+    outline: 2px solid var(--wass-accent-text);
+    outline-offset: 2px;
+}
+
+.wass-file-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--wass-surface);
+    border: 1px solid var(--wass-border);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.wass-file-box:hover {
+    background: var(--wass-hover);
+    border-color: var(--wass-green);
+}
+
+#wass-file-label {
+    font-size: 12px;
+    color: var(--wass-text);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wass-file-cta {
+    flex-shrink: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--wass-accent-text);
+}
+
+#wass-preview-wrap {
+    margin-top: 10px;
+    padding: 10px;
+    border-radius: 12px;
+    background: var(--wass-surface);
+    border: 1px solid var(--wass-border);
+}
+
+.wass-sticker-stage {
+    display: flex;
+    justify-content: center;
+}
+
+.wass-sticker-card {
+    position: relative;
+    width: 156px;
+    height: 156px;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #0b141a;
+    border: 1px solid var(--wass-border);
+}
+
+#wass-preview {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    cursor: pointer;
+}
+
+#wass-clear-btn,
+#wass-mute-btn {
+    position: absolute;
+    top: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    border: none;
+    background: rgba(17, 27, 33, 0.78);
+    color: #ffffff;
+    font-size: 11px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#wass-clear-btn {
+    left: 6px;
+}
+
+#wass-mute-btn {
+    right: 6px;
+}
+
+#wass-clear-btn:hover,
+#wass-mute-btn:hover {
+    background: rgba(17, 27, 33, 0.95);
+}
+
+.wass-player-bar {
+    margin-top: 9px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#wass-play-btn {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: none;
+    background: var(--wass-surface);
+    color: var(--wass-text);
+    font-size: 10px;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#wass-play-btn:hover {
+    background: var(--wass-border);
+}
+
+#wass-time-cur,
+#wass-time-end {
+    font-size: 10px;
+    color: var(--wass-muted);
+    font-variant-numeric: tabular-nums;
+    flex-shrink: 0;
+}
+
+#wass-seek {
+    flex: 1;
+    min-width: 0;
+    height: 4px;
+    accent-color: var(--wass-green);
+    cursor: pointer;
+}
+
+.wass-inputs-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.wass-field {
+    flex: 1;
+    min-width: 0;
+}
+
+.wass-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--wass-muted);
+    font-size: 11px;
+}
+
+#wass-pack,
+#wass-author {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 7px 9px;
+    border-radius: 8px;
+    border: 1px solid var(--wass-border);
+    background: var(--wass-surface);
+    color: var(--wass-text);
+    font-size: 12px;
+}
+
+#wass-pack:focus,
+#wass-author:focus {
+    outline: none;
+    border-color: var(--wass-green);
+}
+
+#wass-send-btn {
+    width: 100%;
+    margin-top: 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: none;
+    background: var(--wass-green);
+    color: var(--wass-action-text);
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    transition: filter 0.15s ease;
+}
+
+#wass-send-btn:hover:not(:disabled) {
+    filter: brightness(1.06);
+}
+
+#wass-send-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+#wass-status-row {
+    margin-top: 9px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 12px;
+    color: var(--wass-accent-text);
+}
+
+.wass-spinner {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid var(--wass-border);
+    border-top-color: var(--wass-green);
+    flex-shrink: 0;
+    animation: wass-spin 0.75s linear infinite;
+}
+
+@keyframes wass-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}

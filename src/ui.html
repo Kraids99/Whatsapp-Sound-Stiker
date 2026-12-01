@@ -1,0 +1,61 @@
+<button id="wass-open-btn" type="button" title="Sound Sticker">
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"
+        stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M5 3h14a2 2 0 0 1 2 2v10l-6 6H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z" />
+        <polyline points="15 21 15 15 21 15" />
+        <path d="M10.5 14.5V8.5l4-1v5.5" />
+        <circle cx="9.2" cy="14.5" r="1.5" />
+        <circle cx="13.2" cy="13.5" r="1.5" />
+    </svg>
+</button>
+
+<div id="wass-panel" class="wass-hide">
+    <div class="wass-top">
+        <span class="wass-title">Sound Sticker</span>
+        <div class="wass-panel-actions">
+            <button id="wass-hide-btn" type="button" aria-label="Hide sticker button" title="Restore from toolbar">Hide</button>
+            <button id="wass-close-btn" type="button" aria-label="Close" title="Close">✕</button>
+        </div>
+    </div>
+
+    <label class="wass-file-box" for="wass-file">
+        <span id="wass-file-label">Choose video</span>
+        <span class="wass-file-cta wass-hide">Change</span>
+    </label>
+    <input id="wass-file" type="file" accept="video/mp4,video/webm" />
+
+    <div id="wass-preview-wrap" class="wass-hide">
+        <div class="wass-sticker-stage">
+            <div class="wass-sticker-card">
+                <video id="wass-preview" preload="metadata" muted playsinline></video>
+                <button id="wass-mute-btn" type="button" aria-label="Unmute" title="Unmute">🔇</button>
+                <button id="wass-clear-btn" type="button" title="Remove video">✕</button>
+            </div>
+        </div>
+
+        <div class="wass-player-bar">
+            <button id="wass-play-btn" type="button" aria-label="Play" disabled>▶</button>
+            <span id="wass-time-cur">0:00</span>
+            <input id="wass-seek" type="range" min="0" max="0" step="any" value="0" aria-label="Seek" disabled />
+            <span id="wass-time-end">0:00</span>
+        </div>
+    </div>
+
+    <div class="wass-inputs-row">
+        <div class="wass-field">
+            <label class="wass-label" for="wass-pack">Pack</label>
+            <input id="wass-pack" type="text" placeholder="Optional" />
+        </div>
+        <div class="wass-field">
+            <label class="wass-label" for="wass-author">Author</label>
+            <input id="wass-author" type="text" placeholder="Optional" />
+        </div>
+    </div>
+
+    <button id="wass-send-btn" type="button">Send</button>
+
+    <div id="wass-status-row" class="wass-hide">
+        <span id="wass-spinner" class="wass-spinner wass-hide" aria-hidden="true"></span>
+        <span id="wass-status"></span>
+    </div>
+</div>

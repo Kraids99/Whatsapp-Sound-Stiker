@@ -1,0 +1,25 @@
+{
+  "name": "whatsapp-sound-stiker",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1",
+    "postinstall": "node -e \"const fs = require('node:fs'); fs.mkdirSync('src/vendor', { recursive: true }); fs.copyFileSync('node_modules/mediabunny/dist/bundles/mediabunny.mjs', 'src/vendor/mediabunny.mjs');\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Kraids99/Whatsapp-Sound-Stiker.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "bugs": {
+    "url": "https://github.com/Kraids99/Whatsapp-Sound-Stiker/issues"
+  },
+  "homepage": "https://github.com/Kraids99/Whatsapp-Sound-Stiker#readme",
+  "dependencies": {
+    "mediabunny": "^1.66.5"
+  }
+}
