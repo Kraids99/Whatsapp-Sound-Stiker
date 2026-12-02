@@ -1,11 +1,16 @@
 import { MAX_DURATION_SEC } from "./media.js";
 
+const CENTER_CROP = { x: 0.5, y: 0.5 };
+
 export class StickerUI {
     constructor(handlers) {
         this.handlers = handlers;
         this.root = null;
         this.previewUrl = null;
         this.previewDuration = 0;
+        this.trimStart = 0;
+        this.trimming = false;
+        this.crop = CENTER_CROP;
         this.observer = null;
         this.mounting = false;
     }
@@ -59,15 +64,15 @@ export class StickerUI {
         document.head.appendChild(link);
     }
 
-    formatTime(sec) {
+    formatTime(sec, precision = this.previewDuration > 0 && this.previewDuration < 1 ? 2 : 0) {
         const time = Math.max(0, Number.isFinite(sec) ? sec : 0);
-        if (this.previewDuration > 0 && this.previewDuration < 1) {
-            return `0:${time.toFixed(2).padStart(5, "0")}`;
-        }
-        const s = Math.floor(time);
+        const factor = 10 ** precision;
+        const ticks = Math.floor(time * factor + 1e-7);
+        const s = Math.floor(ticks / factor);
         const mins = Math.floor(s / 60);
         const rem = s % 60;
-        return `${mins}:${String(rem).padStart(2, "0")}`;
+        const fraction = precision ? `.${String(ticks % factor).padStart(precision, "0")}` : "";
+        return `${mins}:${String(rem).padStart(2, "0")}${fraction}`;
     }
 
     bindEvents() {
@@ -80,28 +85,89 @@ export class StickerUI {
         const authorInput = this.root.querySelector("#wass-author");
         const sendBtn = this.root.querySelector("#wass-send-btn");
         const playBtn = this.root.querySelector("#wass-play-btn");
+        const trimBtn = this.root.querySelector("#wass-trim-btn");
+        const trimInput = this.root.querySelector("#wass-trim-start");
+        const trimTrack = this.root.querySelector(".wass-trim-track");
+        const trimTimeline = this.root.querySelector(".wass-trim-timeline");
+        const trimTime = this.root.querySelector("#wass-trim-time");
+        const cropBox = this.root.querySelector("#wass-crop-box");
         const muteBtn = this.root.querySelector("#wass-mute-btn");
         const clearBtn = this.root.querySelector("#wass-clear-btn");
         const seekInput = this.root.querySelector("#wass-seek");
         const timeCur = this.root.querySelector("#wass-time-cur");
         const timeEnd = this.root.querySelector("#wass-time-end");
         const previewVideo = this.root.querySelector("#wass-preview");
+        const stickerCard = previewVideo.parentElement;
         let previewFrame = null;
+        let cropDraft = CENTER_CROP;
+        let cropDrag = null;
+
+        // Pakai pilihan sementara di editor, lalu pilihan tersimpan setelah Apply.
+        const playbackStart = () => this.trimming ? trimInput.valueAsNumber : this.trimStart;
 
         const stopAtPreviewEnd = () => {
-            if (!this.previewDuration || previewVideo.currentTime < this.previewDuration) return;
+            if (!this.previewDuration) return;
+            const end = playbackStart() + this.previewDuration;
+            if (previewVideo.currentTime < end) return;
             if (!previewVideo.paused) previewVideo.pause();
-            if (previewVideo.currentTime > this.previewDuration) {
-                previewVideo.currentTime = this.previewDuration;
+            if (previewVideo.currentTime > end) {
+                previewVideo.currentTime = end;
             }
         };
 
         // timeupdate tetap menjaga batas saat tab tidak menampilkan frame.
         const updatePreviewTime = () => {
             stopAtPreviewEnd();
-            const time = Math.min(previewVideo.currentTime, this.previewDuration);
+            const time = Math.max(0, Math.min(previewVideo.currentTime - playbackStart(), this.previewDuration));
             seekInput.value = String(time);
             timeCur.textContent = this.formatTime(time);
+        };
+
+        const updateTrimSelection = () => {
+            const start = trimInput.valueAsNumber;
+            const end = start + this.previewDuration;
+            trimTrack.style.setProperty("--wass-trim-left", `${start / previewVideo.duration * 100}%`);
+            trimTrack.style.setProperty("--wass-trim-width", `${this.previewDuration / previewVideo.duration * 100}%`);
+            const range = `${this.formatTime(start, 1)} – ${this.formatTime(end, 1)}`;
+            trimTime.textContent = range;
+            trimInput.setAttribute("aria-valuetext", range);
+        };
+
+        const showCrop = ({ x, y }) => {
+            stickerCard.style.setProperty("--wass-crop-x", String(x));
+            stickerCard.style.setProperty("--wass-crop-y", String(y));
+            previewVideo.style.objectPosition = this.trimming ? "center" : `${x * 100}% ${y * 100}%`;
+        };
+
+        const moveCrop = (x, y) => {
+            cropDraft = {
+                x: Math.max(0, Math.min(1, x)),
+                y: Math.max(0, Math.min(1, y)),
+            };
+            showCrop(cropDraft);
+        };
+
+        const setTrimming = (open) => {
+            previewVideo.pause();
+            this.trimming = open;
+            panel.classList.toggle("wass-trimming", open);
+            trimBtn.setAttribute("aria-expanded", String(open));
+            previewVideo.currentTime = this.trimStart;
+            cropDrag = null;
+            cropDraft = this.crop;
+            showCrop(cropDraft);
+            if (open) {
+                trimInput.value = String(this.trimStart);
+                if (Number(trimInput.max) > 0) {
+                    updateTrimSelection();
+                    trimInput.focus();
+                } else {
+                    cropBox.focus();
+                }
+            } else {
+                trimBtn.focus();
+            }
+            updatePreviewTime();
         };
 
         const monitorPlayback = () => {
@@ -113,8 +179,10 @@ export class StickerUI {
         const togglePlay = () => {
             if (!this.previewDuration) return;
             if (previewVideo.paused) {
-                if (previewVideo.ended || previewVideo.currentTime >= this.previewDuration) {
-                    previewVideo.currentTime = 0;
+                const start = playbackStart();
+                if (previewVideo.ended || previewVideo.currentTime < start ||
+                    previewVideo.currentTime >= start + this.previewDuration) {
+                    previewVideo.currentTime = start;
                 }
                 previewVideo.play().catch(() => { });
             } else {
@@ -168,12 +236,74 @@ export class StickerUI {
         clearBtn.onclick = clearFile;
         previewVideo.onclick = togglePlay;
         playBtn.onclick = togglePlay;
+        trimBtn.onclick = () => setTrimming(!this.trimming);
+        trimInput.oninput = () => {
+            previewVideo.pause();
+            previewVideo.currentTime = trimInput.valueAsNumber;
+            updateTrimSelection();
+            updatePreviewTime();
+        };
+        this.root.querySelector("#wass-trim-cancel").onclick = () => setTrimming(false);
+        this.root.querySelector("#wass-trim-apply").onclick = () => {
+            this.trimStart = trimInput.valueAsNumber;
+            this.crop = cropDraft;
+            setTrimming(false);
+        };
+
+        cropBox.onpointerdown = (event) => {
+            if (event.button !== 0 || cropDrag) return;
+            const width = previewVideo.videoWidth;
+            const height = previewVideo.videoHeight;
+            const scale = Math.min(previewVideo.clientWidth / width, previewVideo.clientHeight / height);
+            const side = Math.min(width, height);
+            cropDrag = {
+                pointerId: event.pointerId,
+                clientX: event.clientX,
+                clientY: event.clientY,
+                travelX: (width - side) * scale,
+                travelY: (height - side) * scale,
+                start: cropDraft,
+            };
+            cropBox.setPointerCapture(event.pointerId);
+        };
+        cropBox.onpointermove = (event) => {
+            if (cropDrag?.pointerId !== event.pointerId) return;
+            const { clientX, clientY, travelX, travelY, start } = cropDrag;
+            const x = travelX ? start.x + (event.clientX - clientX) / travelX : start.x;
+            const y = travelY ? start.y + (event.clientY - clientY) / travelY : start.y;
+            moveCrop(x, y);
+        };
+        cropBox.onlostpointercapture = () => { cropDrag = null; };
+        cropBox.onkeydown = (event) => {
+            const horizontal = previewVideo.videoWidth > previewVideo.videoHeight;
+            const keys = horizontal ? ["ArrowLeft", "ArrowRight"] : ["ArrowUp", "ArrowDown"];
+            const keyIndex = keys.indexOf(event.key);
+            if (keyIndex === -1) return;
+            event.preventDefault();
+            const amount = keyIndex === 0 ? -0.05 : 0.05;
+            if (horizontal) {
+                moveCrop(cropDraft.x + amount, cropDraft.y);
+            } else {
+                moveCrop(cropDraft.x, cropDraft.y + amount);
+            }
+        };
 
         previewVideo.onloadedmetadata = () => {
             if (!this.previewUrl || previewVideo.currentSrc !== this.previewUrl) return;
             const duration = previewVideo.duration;
             if (!Number.isFinite(duration) || duration <= 0) return;
             this.previewDuration = Math.min(duration, MAX_DURATION_SEC);
+            const aspect = previewVideo.videoWidth / previewVideo.videoHeight;
+            const canCrop = Number.isFinite(aspect) && aspect > 0 && aspect !== 1;
+            const canTrim = duration > MAX_DURATION_SEC;
+            stickerCard.style.setProperty("--wass-video-aspect", String(canCrop ? aspect : 1));
+            cropBox.classList.toggle("wass-crop-movable", canCrop);
+            cropBox.tabIndex = canCrop ? 0 : -1;
+            trimInput.max = String(duration - this.previewDuration);
+            trimTimeline.classList.toggle("wass-hide", !canTrim);
+            trimBtn.classList.toggle("wass-hide", !canTrim && !canCrop);
+            trimBtn.title = canTrim ? (canCrop ? "Trim and crop" : "Trim") : "Crop";
+            trimBtn.setAttribute("aria-label", trimBtn.title);
             seekInput.max = String(this.previewDuration);
             seekInput.disabled = false;
             playBtn.disabled = false;
@@ -197,8 +327,8 @@ export class StickerUI {
         };
 
         seekInput.oninput = () => {
-            const targetTime = Math.min(Number(seekInput.value), this.previewDuration);
-            previewVideo.currentTime = targetTime;
+            const targetTime = Math.min(seekInput.valueAsNumber, this.previewDuration);
+            previewVideo.currentTime = playbackStart() + targetTime;
             timeCur.textContent = this.formatTime(targetTime);
         };
 
@@ -217,6 +347,8 @@ export class StickerUI {
                 file: fileInput.files?.[0] || null,
                 pack: packInput.value.trim(),
                 author: authorInput.value.trim(),
+                startTime: this.trimStart,
+                crop: this.crop,
             });
         };
     }
@@ -225,12 +357,20 @@ export class StickerUI {
         const wrap = this.root.querySelector("#wass-preview-wrap");
         const video = this.root.querySelector("#wass-preview");
         const playBtn = this.root.querySelector("#wass-play-btn");
+        const trimBtn = this.root.querySelector("#wass-trim-btn");
         const muteBtn = this.root.querySelector("#wass-mute-btn");
         const seekInput = this.root.querySelector("#wass-seek");
         const timeCur = this.root.querySelector("#wass-time-cur");
         const timeEnd = this.root.querySelector("#wass-time-end");
 
         this.previewDuration = 0;
+        this.trimStart = 0;
+        this.trimming = false;
+        this.crop = CENTER_CROP;
+        video.style.removeProperty("object-position");
+        this.root.querySelector("#wass-panel").classList.remove("wass-trimming");
+        trimBtn.classList.add("wass-hide");
+        trimBtn.setAttribute("aria-expanded", "false");
         video.pause();
         if (this.previewUrl) {
             URL.revokeObjectURL(this.previewUrl);

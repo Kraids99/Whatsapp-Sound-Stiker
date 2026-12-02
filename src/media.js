@@ -22,7 +22,7 @@ async function loadVideo(file) {
 }
 
 export const MediaProcessor = {
-  async processSoundSticker(file, { pack = "", author = "", onProgress } = {}) {
+  async processSoundSticker(file, { pack = "", author = "", startTime = 0, crop, onProgress } = {}) {
     const { video, url } = await loadVideo(file);
     try {
       const rawDuration = video.duration || 0;
@@ -30,13 +30,16 @@ export const MediaProcessor = {
         throw new Error("Invalid video length.");
       }
 
-      // Audio dan gambar diproses dari bagian awal video, maksimal 15 detik.
+      // Audio dan gambar memakai potongan yang sama, maksimal 15 detik.
       const duration = Math.min(rawDuration, MAX_DURATION_SEC);
+      const start = Math.max(0, Math.min(Number.isFinite(startTime) ? startTime : 0, rawDuration - duration));
       // Di sini pemrosesan dipisah. Suara jadi Ogg, gambar jadi WebP animasi.
-      const { oggBlob, soundSha } = await encodeAudioToOgg(file, duration);
+      const { oggBlob, soundSha } = await encodeAudioToOgg(file, duration, start);
       const webpBlob = await encodeStickerToWebp(video, duration, {
         pack,
         author,
+        startTime: start,
+        crop,
         // WebP menyimpan sidik jari audionya di metadata.
         soundSha,
         onProgress,

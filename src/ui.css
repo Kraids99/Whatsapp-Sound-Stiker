@@ -197,6 +197,52 @@
     cursor: pointer;
 }
 
+.wass-trimming .wass-sticker-card {
+    width: 100%;
+    border-radius: 10px;
+    container-type: size;
+}
+
+.wass-trimming #wass-preview {
+    object-fit: contain;
+}
+
+#wass-crop-box {
+    display: none;
+}
+
+/* Gerakkan kotak di dalam area video, termasuk saat ada margin kosong. */
+.wass-trimming #wass-crop-box.wass-crop-movable {
+    --wass-fit-width: min(100cqw, calc(100cqh * var(--wass-video-aspect)));
+    --wass-fit-height: min(100cqh, calc(100cqw / var(--wass-video-aspect)));
+    --wass-crop-size: min(var(--wass-fit-width), var(--wass-fit-height));
+    display: block;
+    position: absolute;
+    top: calc((100cqh - var(--wass-fit-height)) / 2 + (var(--wass-fit-height) - var(--wass-crop-size)) * var(--wass-crop-y, 0.5));
+    left: calc((100cqw - var(--wass-fit-width)) / 2 + (var(--wass-fit-width) - var(--wass-crop-size)) * var(--wass-crop-x, 0.5));
+    width: var(--wass-crop-size);
+    height: var(--wass-crop-size);
+    box-shadow: 0 0 0 100vmax rgba(0, 0, 0, 0.42);
+    box-sizing: border-box;
+    border: 1px solid var(--wass-green);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+#wass-crop-box:active {
+    cursor: grabbing;
+}
+
+#wass-crop-box:focus-visible {
+    outline: 2px solid var(--wass-green);
+    outline-offset: -3px;
+}
+
+.wass-trimming :is(#wass-clear-btn, #wass-mute-btn) {
+    z-index: 1;
+}
+
 #wass-clear-btn,
 #wass-mute-btn {
     position: absolute;
@@ -234,7 +280,8 @@
     gap: 6px;
 }
 
-#wass-play-btn {
+#wass-play-btn,
+#wass-trim-btn {
     width: 24px;
     height: 24px;
     border-radius: 50%;
@@ -249,8 +296,14 @@
     justify-content: center;
 }
 
-#wass-play-btn:hover {
+#wass-play-btn:hover,
+#wass-trim-btn:hover {
     background: var(--wass-border);
+}
+
+#wass-trim-btn[aria-expanded="true"] {
+    color: var(--wass-accent-text);
+    background: var(--wass-panel);
 }
 
 #wass-time-cur,
@@ -267,6 +320,108 @@
     height: 4px;
     accent-color: var(--wass-green);
     cursor: pointer;
+}
+
+#wass-trim-controls {
+    display: none;
+}
+
+.wass-trimming #wass-trim-controls {
+    display: grid;
+    gap: 7px;
+    margin-top: 9px;
+    padding-top: 9px;
+    border-top: 1px solid var(--wass-border);
+}
+
+.wass-trimming #wass-send-btn {
+    display: none;
+}
+
+.wass-trim-summary,
+.wass-trim-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.wass-trim-summary {
+    justify-content: space-between;
+    color: var(--wass-muted);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+.wass-trim-timeline {
+    display: grid;
+    gap: 7px;
+}
+
+.wass-trim-track {
+    position: relative;
+    height: 27px;
+    border-radius: 6px;
+    background: #111b21;
+}
+
+.wass-trim-track:focus-within {
+    outline: 2px solid var(--wass-accent-text);
+    outline-offset: 2px;
+}
+
+.wass-trim-selection {
+    position: absolute;
+    inset-block: 0;
+    left: var(--wass-trim-left, 0%);
+    width: var(--wass-trim-width, 0%);
+    box-sizing: border-box;
+    border: 1px solid var(--wass-green);
+    border-radius: 6px;
+    background: rgba(37, 211, 102, 0.25);
+    pointer-events: none;
+}
+
+#wass-trim-start {
+    appearance: none;
+    position: absolute;
+    inset-block: 0;
+    left: 50%;
+    width: max(20px, calc(100% - var(--wass-trim-width, 0%)));
+    transform: translateX(-50%);
+    margin: 0;
+    border: 0;
+    background: transparent;
+    outline: none;
+    cursor: ew-resize;
+}
+
+#wass-trim-start::-webkit-slider-thumb {
+    appearance: none;
+    width: 6px;
+    height: 13px;
+    border-radius: 2px;
+    background: var(--wass-green);
+}
+
+.wass-trim-actions {
+    justify-content: flex-end;
+}
+
+.wass-trim-actions button {
+    padding: 5px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: var(--wass-panel);
+    color: var(--wass-text);
+    font: inherit;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+#wass-trim-apply {
+    background: var(--wass-green);
+    color: var(--wass-action-text);
+    font-weight: 600;
 }
 
 .wass-inputs-row {

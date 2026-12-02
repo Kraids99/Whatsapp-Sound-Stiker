@@ -2,7 +2,7 @@
 
 <img src="assets/icons/icon-128.png" alt="Sound Sticker icon" width="72" height="72">
 
-Turn an MP4 or WebM video into an animated sound sticker and send it in WhatsApp Web. If the video is longer than 15 seconds, the preview and sticker use the first 15 seconds.
+Turn an MP4 or WebM video into an animated sound sticker and send it in WhatsApp Web. For longer videos, choose any 15-second clip.
 
 ## Install
 
@@ -18,7 +18,7 @@ See [Chrome's installation guide](https://developer.chrome.com/docs/extensions/g
 
 1. Open the WhatsApp chat you want to send the sticker to.
 2. Click the round **Sound Sticker** button near the bottom-right corner.
-3. Choose an MP4 or WebM video. Use the preview to check the clip and unmute it if you want to hear it.
+3. Choose an MP4 or WebM video. Use the edit button next to Play to drag the square crop or pick a 15-second clip from a longer video, then click **Apply**.
 4. Enter a **Pack** name and **Author** if you want to add them to the sticker.
 5. Click **Send**.
 

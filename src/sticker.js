@@ -1,6 +1,17 @@
 export const STICKER_SIZE = 512
-const TARGET_FPS = 12
 const MAX_STICKER_BYTES = 1_000_000
+const ENCODING_ATTEMPTS = [
+  { fps: 12, quality: 0.65 },
+  { fps: 12, quality: 0.45 },
+  { fps: 12, quality: 0.25 },
+  { fps: 8, quality: 0.25 },
+  { fps: 6, quality: 0.25 },
+  { fps: 4, quality: 0.25 },
+  { fps: 2, quality: 0.25 },
+  { fps: 1, quality: 0.15 },
+  { fps: 0.5, quality: 0.15 },
+  { fps: 1, quality: 0.15, maxFrames: 1 }
+]
 
 const te = new TextEncoder()
 
@@ -63,17 +74,16 @@ async function exifWhatsApp ({ packName = '', publisher = '', soundSha }) {
   return out
 }
 
-function drawFrame (ctx, video, size = STICKER_SIZE) {
+function drawFrame (ctx, video, cropX, cropY) {
+  const size = STICKER_SIZE
   ctx.clearRect(0, 0, size, size)
-  const vw = video.videoWidth || size
-  const vh = video.videoHeight || size
-  // Sesuaikan skala, lalu gambar dari tengah supaya kotak terisi penuh.
-  const scale = Math.max(size / vw, size / vh)
-  const drawW = vw * scale
-  const drawH = vh * scale
-  const offsetX = (size - drawW) / 2
-  const offsetY = (size - drawH) / 2
-  ctx.drawImage(video, offsetX, offsetY, drawW, drawH)
+  const width = video.videoWidth || size
+  const height = video.videoHeight || size
+  // Posisi 0 sampai 1 menentukan letak kotak di sepanjang sisa ruang video.
+  const side = Math.min(width, height)
+  const sourceX = (width - side) * cropX
+  const sourceY = (height - side) * cropY
+  ctx.drawImage(video, sourceX, sourceY, side, side, 0, 0, size, size)
 }
 
 // Canvas membuat satu gambar WebP. Ambil blok gambar yang akan masuk ke animasi.
@@ -84,7 +94,7 @@ function readFrame (bytes) {
   let hasAlpha = false
   let hasImage = false
 
-  for (let offset = 12; offset + 8 <= bytes.length;) {
+  for (let offset = 12; offset + 8 <= bytes.length; ) {
     const tag = decoder.decode(bytes.subarray(offset, offset + 4))
     const size = header.getUint32(offset + 4, true)
     const data = offset + 8
@@ -98,7 +108,8 @@ function readFrame (bytes) {
     if (tag === 'VP8X' || tag === 'ALPH') {
       hasAlpha ||= tag === 'ALPH' || Boolean(bytes[data] & 0x10)
     }
-    if (tag === 'VP8L' && size >= 5) hasAlpha ||= Boolean(bytes[data + 4] & 0x10)
+    if (tag === 'VP8L' && size >= 5)
+      hasAlpha ||= Boolean(bytes[data + 4] & 0x10)
     offset = end
   }
 
@@ -116,7 +127,9 @@ function buildSticker (frames, exif) {
   const parts = [chunk('VP8X', extended), chunk('ANIM', new Uint8Array(6))]
 
   for (const { parts: image, durationMs } of frames) {
-    const frame = new Uint8Array(16 + image.reduce((size, part) => size + part.length, 0))
+    const frame = new Uint8Array(
+      16 + image.reduce((size, part) => size + part.length, 0)
+    )
     const header = new DataView(frame.buffer)
     header.setUint16(6, STICKER_SIZE - 1, true)
     header.setUint16(9, STICKER_SIZE - 1, true)
@@ -142,22 +155,38 @@ function buildSticker (frames, exif) {
 export async function encodeStickerToWebp (
   video,
   durationSec,
-  { pack = '', author = '', soundSha = null, onProgress }
+  { pack = '', author = '', startTime = 0, crop, soundSha = null, onProgress }
 ) {
   const frameCanvas = new OffscreenCanvas(STICKER_SIZE, STICKER_SIZE)
   const frameCtx = frameCanvas.getContext('2d')
+  const cropPosition = value =>
+    Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 0.5
+  const cropX = cropPosition(crop?.x)
+  const cropY = cropPosition(crop?.y)
 
-  // Ambil sekitar 12 frame per detik dari potongan video.
-  const frameCount = Math.max(1, Math.round(durationSec * TARGET_FPS))
-  const stepSec = durationSec / frameCount
-  const exif = await exifWhatsApp({ packName: pack, publisher: author, soundSha })
+  const exif = await exifWhatsApp({
+    packName: pack,
+    publisher: author,
+    soundSha
+  })
 
-  let sticker
-  // Coba kualitas lebih rendah kalau hasil pertama melebihi batas 1 MB.
-  for (const quality of [0.65, 0.45, 0.25]) {
+  // Turunkan kualitas dulu, lalu FPS. Percobaan terakhir memakai satu frame.
+  for (const [attempt, settings] of ENCODING_ATTEMPTS.entries()) {
+    const { fps, quality, maxFrames = Infinity } = settings
+    const frameCount = Math.min(
+      maxFrames,
+      Math.max(1, Math.round(durationSec * fps))
+    )
+    // Saat frame berkurang, tiap frame ditampilkan lebih lama.
+    const stepSec = durationSec / frameCount
     const frames = []
+    let imageBytes = 0
+
+    if (attempt === 1) onProgress?.(0, durationSec, true)
+
     for (let index = 0; index < frameCount; index++) {
-      const targetTime = Math.max(0, Math.min(durationSec - 0.001, index * stepSec))
+      const targetTime =
+        startTime + Math.max(0, Math.min(durationSec - 0.001, index * stepSec))
       if (video.currentTime !== targetTime || video.readyState < 2) {
         await new Promise(resolve => {
           const finish = () => {
@@ -171,26 +200,35 @@ export async function encodeStickerToWebp (
         })
       }
 
-      drawFrame(frameCtx, video)
-      const image = await frameCanvas.convertToBlob({ type: 'image/webp', quality })
+      drawFrame(frameCtx, video, cropX, cropY)
+      const image = await frameCanvas.convertToBlob({
+        type: 'image/webp',
+        quality
+      })
       if (image.type !== 'image/webp') {
         throw new Error('This browser does not support WebP encoding.')
       }
 
+      const frame = readFrame(new Uint8Array(await image.arrayBuffer()))
+      // Kalau gambar saja sudah melebihi batas, lanjut ke percobaan berikutnya.
+      imageBytes += frame.parts.reduce((size, part) => size + part.length, 0)
+      if (imageBytes > MAX_STICKER_BYTES) break
+
       const elapsedMs = Math.round(index * stepSec * 1000)
       const endMs = Math.round((index + 1) * stepSec * 1000)
       frames.push({
-        ...readFrame(new Uint8Array(await image.arrayBuffer())),
+        ...frame,
         durationMs: Math.max(20, endMs - elapsedMs)
       })
-      if (quality === 0.65) {
+      if (attempt === 0) {
         onProgress?.(Math.min((index + 1) * stepSec, durationSec), durationSec)
       }
     }
 
-    sticker = buildSticker(frames, exif)
+    if (frames.length !== frameCount) continue
+    const sticker = buildSticker(frames, exif)
     if (sticker.size <= MAX_STICKER_BYTES) return sticker
   }
 
-  throw new Error(`Sticker (${Math.round(sticker.size / 1000)} KB) exceeds 1 MB.`)
+  throw new Error('Sticker exceeds 1 MB.')
 }

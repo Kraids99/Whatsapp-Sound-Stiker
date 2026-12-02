@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Sound Sticker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Send sound stickers on WhatsApp Web.",
   "permissions": ["storage"],
   "host_permissions": ["https://web.whatsapp.com/*"],

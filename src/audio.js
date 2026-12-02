@@ -23,7 +23,7 @@ async function sha256B64 (bytes) {
   return btoa(s)
 }
 
-export async function encodeAudioToOgg (file, durationSec) {
+export async function encodeAudioToOgg (file, durationSec, startTime = 0) {
   if (typeof AudioEncoder === 'undefined') {
     throw new Error('Audio encoding is unavailable in this browser.')
   }
@@ -38,8 +38,8 @@ export async function encodeAudioToOgg (file, durationSec) {
     return { oggBlob: null, soundSha: null }
   }
 
-  // Pakai durasi yang lebih pendek antara batas yang diminta dan panjang audio asli.
-  const duration = Math.min(durationSec, decoded.duration || durationSec)
+  // Batasi potongan ke bagian audio yang masih tersedia dari posisi awal.
+  const duration = Math.min(durationSec, decoded.duration - startTime)
   if (!duration || duration <= 0) return { oggBlob: null, soundSha: null }
 
   // Bitrate menentukan banyaknya data per detik. Pilih antara 12 dan 32 kbps.
@@ -58,14 +58,14 @@ export async function encodeAudioToOgg (file, durationSec) {
     throw new Error('This browser does not support Opus encoding.')
   }
 
-  // Ambil audio dari awal sampai batas durasi.
+  // Ambil audio dari posisi yang dipilih sampai batas durasi.
   const sampleCount = Math.max(1, Math.round(duration * SAMPLE_RATE))
   // Siapkan potongan suara dengan satu kanal (mono) tanpa memutarnya.
   const context = new OfflineAudioContext(1, sampleCount, SAMPLE_RATE)
   const source = context.createBufferSource()
   source.buffer = decoded
   source.connect(context.destination)
-  source.start(0, 0, duration)
+  source.start(0, startTime, duration)
   const audio = await context.startRendering()
 
   // Mediabunny mengompres suara ke Opus dan menyimpan file Ogg di memori.

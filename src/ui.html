@@ -28,6 +28,8 @@
         <div class="wass-sticker-stage">
             <div class="wass-sticker-card">
                 <video id="wass-preview" preload="metadata" muted playsinline></video>
+                <div id="wass-crop-box" role="group" tabindex="-1" aria-label="Crop area. Use the arrow keys to move it."
+                    title="Drag to crop"></div>
                 <button id="wass-mute-btn" type="button" aria-label="Unmute" title="Unmute">🔇</button>
                 <button id="wass-clear-btn" type="button" title="Remove video">✕</button>
             </div>
@@ -35,9 +37,35 @@
 
         <div class="wass-player-bar">
             <button id="wass-play-btn" type="button" aria-label="Play" disabled>▶</button>
+            <button id="wass-trim-btn" class="wass-hide" type="button" aria-label="Trim video" title="Trim"
+                aria-expanded="false" aria-controls="wass-trim-controls">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="6" cy="6" r="3" />
+                    <circle cx="6" cy="18" r="3" />
+                    <path d="M8 8l12 12M8 16 20 4" />
+                </svg>
+            </button>
             <span id="wass-time-cur">0:00</span>
             <input id="wass-seek" type="range" min="0" max="0" step="any" value="0" aria-label="Seek" disabled />
             <span id="wass-time-end">0:00</span>
+        </div>
+
+        <div id="wass-trim-controls">
+            <div class="wass-trim-timeline">
+                <div class="wass-trim-summary">
+                    <label for="wass-trim-start">15-second clip</label>
+                    <span id="wass-trim-time"></span>
+                </div>
+                <div class="wass-trim-track">
+                    <div class="wass-trim-selection" aria-hidden="true"></div>
+                    <input id="wass-trim-start" type="range" min="0" max="0" step="any" value="0" />
+                </div>
+            </div>
+            <div class="wass-trim-actions">
+                <button id="wass-trim-cancel" type="button">Cancel</button>
+                <button id="wass-trim-apply" type="button">Apply</button>
+            </div>
         </div>
     </div>
 

@@ -3,7 +3,7 @@ import { MediaProcessor } from "./media.js";
 import { WhatsAppAdapter } from "./wa.js";
 
 const ui = new StickerUI({
-  async onSubmit({ file, pack, author }) {
+  async onSubmit({ file, pack, author, startTime, crop }) {
     if (!file) {
       ui.setStatus("Choose a video first.", false);
       return;
@@ -15,8 +15,13 @@ const ui = new StickerUI({
       const processed = await MediaProcessor.processSoundSticker(file, {
         pack,
         author,
-        onProgress: (cur, dur) => {
-          ui.setStatus(`Preparing ${cur.toFixed(1)}s / ${dur.toFixed(1)}s...`, true);
+        startTime,
+        crop,
+        onProgress: (cur, dur, compressing) => {
+          const message = compressing
+            ? "Compressing sticker..."
+            : `Preparing ${cur.toFixed(1)}s / ${dur.toFixed(1)}s...`;
+          ui.setStatus(message, true);
         },
       });
 
